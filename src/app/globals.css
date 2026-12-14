@@ -9,6 +9,11 @@
   --font-display: var(--font-anton);
 }
 
+html {
+  /* Matches the home gradient's edge, shown behind Safari's toolbars on iPhone */
+  background: #ececec;
+}
+
 body {
   background: #fff;
   color: var(--color-ink);

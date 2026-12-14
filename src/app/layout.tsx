@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Anton, Inter } from "next/font/google";
 import { CartProvider } from "@/components/cart";
 import { CartDrawer } from "@/components/cart-drawer";
@@ -12,6 +12,12 @@ const body = Inter({ variable: "--font-body", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "ORBITE — Shoes", template: "%s · ORBITE" },
   description: "Sneakers, bags, clothing and accessories, shot in mid-air.",
+};
+
+// Let the page run under Safari's floating toolbar on iPhone, so it fills the whole screen
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#f3f3f3",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
