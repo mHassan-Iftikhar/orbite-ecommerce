@@ -32,7 +32,7 @@ export function Showcase() {
         .join(" / ");
 
   return (
-    <section className="relative grid min-h-[calc(100vh-5rem)] grid-cols-1 gap-8 overflow-x-clip px-6 pb-10 md:grid-cols-[200px_1fr] md:px-14">
+    <section className="relative grid min-h-[calc(100svh-5rem)] grid-cols-1 gap-8 overflow-x-clip px-6 pb-6 md:min-h-[calc(100vh-5rem)] md:pb-10 md:grid-cols-[200px_1fr] md:px-14">
       <div className="relative z-20 hidden pt-4 md:block">
         <Categories />
       </div>
@@ -127,7 +127,7 @@ function Stage({ items }: { items: Product[] }) {
 
   return (
     <div
-      className="relative flex flex-col items-center pt-10 [--step:66vw] md:-ml-[200px] md:pt-0 md:[--step:30vw]"
+      className="relative flex h-[calc(100svh-6.5rem)] flex-col items-center pt-12 [--step:66vw] md:-ml-[200px] md:h-auto md:pt-0 md:[--step:30vw]"
       onWheel={onWheel}
       onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
@@ -135,7 +135,7 @@ function Stage({ items }: { items: Product[] }) {
         if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
       }}
     >
-      <div className="relative h-[min(48vh,420px)] w-full max-w-[1100px] md:h-[min(52vh,460px)]">
+      <div className="relative min-h-0 w-full max-w-[1100px] flex-1 md:h-[min(52vh,460px)] md:flex-none">
         {items.map((p, i) => {
           let off = i - index;
           if (off > n / 2) off -= n;
@@ -148,7 +148,7 @@ function Stage({ items }: { items: Product[] }) {
               onClick={() => off !== 0 && go(off)}
               tabIndex={visible && off !== 0 ? 0 : -1}
               aria-label={off === 0 ? `${p.brand} ${p.name}` : `Show ${p.brand} ${p.name}`}
-              className="absolute left-1/2 top-1/2 aspect-square w-[min(84vw,440px)] transition-all md:w-[min(46vw,440px)] duration-700 ease-[cubic-bezier(.2,.7,.2,1)]"
+              className="absolute left-1/2 top-1/2 aspect-square w-[min(84vw,440px,46svh)] transition-all md:w-[min(46vw,440px)] duration-700 ease-[cubic-bezier(.2,.7,.2,1)]"
               style={{
                 transform: `translate(calc(-50% + ${off} * var(--step)), -50%) scale(${off === 0 ? 1 : 0.62})`,
                 filter: off === 0 ? "none" : "blur(7px)",
@@ -197,7 +197,7 @@ function Stage({ items }: { items: Product[] }) {
       {n > 1 && (
         <>
         {/* Phones: a short progress line and counter; swipe to move */}
-        <div className="mt-8 flex items-center gap-3 md:hidden" aria-hidden>
+        <div className="mt-6 flex items-center gap-3 md:hidden" aria-hidden>
           <div className="relative h-px w-28 bg-ink/15">
             <span
               className="absolute inset-y-0 left-0 bg-ink transition-all duration-500"
