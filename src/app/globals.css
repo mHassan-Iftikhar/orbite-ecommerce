@@ -1,26 +1,100 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-ink: #141414;
+  --color-mute: #8a8a8a;
+  --color-line: #e7e7e7;
+  --color-cloud: #f3f3f3;
+  --font-sans: var(--font-body);
+  --font-display: var(--font-anton);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/* Outlined display text (inactive categories, the "SHOES" tag) */
+.outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--color-ink);
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-14deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(-11deg);
+  }
+}
+.float {
+  animation: float 5s ease-in-out infinite;
+}
+
+/* Same bob without the sneaker tilt, for clothing, bags and accessories */
+@keyframes float-flat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+.float-flat {
+  animation: float-flat 5s ease-in-out infinite;
+}
+
+/* Lift the light grey studio backdrop of non-cut-out photos to pure white,
+   so mix-blend-multiply makes it disappear into the page */
+.soft-edge {
+  filter: brightness(1.1) contrast(1.08);
+}
+
+@keyframes title-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.title-in {
+  animation: title-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+.toast-in {
+  animation: toast-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.fade-in {
+  animation: fade-in 0.2s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-in,
+  .fade-in,
+  .float,
+  .float-flat,
+  .title-in {
+    animation: none;
+  }
 }
