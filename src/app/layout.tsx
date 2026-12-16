@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Inter } from "next/font/google";
+import { AuthProvider } from "@/components/auth";
 import { CartProvider } from "@/components/cart";
 import { CartDrawer } from "@/components/cart-drawer";
+import { Chatbot } from "@/components/chatbot";
 import { LangProvider } from "@/components/i18n";
 import { Toaster } from "@/components/toast";
 import "./globals.css";
@@ -26,10 +28,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <LangProvider>
           <Toaster>
-            <CartProvider>
-              {children}
-              <CartDrawer />
-            </CartProvider>
+            <AuthProvider>
+              <CartProvider>
+                {children}
+                <CartDrawer />
+                <Chatbot />
+              </CartProvider>
+            </AuthProvider>
           </Toaster>
         </LangProvider>
       </body>

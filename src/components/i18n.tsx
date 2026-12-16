@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { accountDict } from "./i18n-account";
 
 export const LANGS = [
   { code: "en", label: "English", short: "En" },
@@ -256,7 +257,12 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
       lang,
       setLang,
       t: (k: string, vars?: Record<string, string>) => {
-        let s = (dict[lang] as Record<string, string>)[k] ?? k;
+        // Look up the store text, then the account text; fall back to English, then the key
+        let s =
+          (dict[lang] as Record<string, string>)[k] ??
+          (accountDict[lang] as Record<string, string>)[k] ??
+          (accountDict.en as Record<string, string>)[k] ??
+          k;
         for (const [name, v] of Object.entries(vars ?? {})) s = s.replace(`{${name}}`, v);
         return s;
       },

@@ -5,10 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { edgeClass, filterProducts, price, productHref } from "@/lib/catalog";
+import { useAuth } from "./auth";
 import { Categories } from "./categories";
 import { useCart } from "./cart";
 import { LANGS, useLang } from "./i18n";
-import { ArrowLeft, ArrowRight, Check, Close } from "./icons";
+import { ArrowLeft, ArrowRight, Check, Close, User } from "./icons";
 
 type Props = { back?: boolean };
 
@@ -26,9 +27,12 @@ function HeaderWithParams(props: Props) {
 
 function HeaderView({ back = false, gender }: Props & { gender: string | null }) {
   const { count, wishlist, setOpen } = useCart();
+  const { user } = useAuth();
   const { t } = useLang();
   const pathname = usePathname();
   const home = pathname === "/";
+  const accountHref = user ? "/account" : "/login";
+  const onAccount = ["/account", "/login", "/register"].includes(pathname);
   const [searching, setSearching] = useState(false);
   const [menu, setMenu] = useState(false);
 
@@ -91,6 +95,15 @@ function HeaderView({ back = false, gender }: Props & { gender: string | null })
             <path d="m20 20-3.5-3.5" />
           </svg>
         </button>
+        <Link
+          href={accountHref}
+          aria-label={user ? `${t("Account")}: ${user.name}` : t("signIn")}
+          aria-current={onAccount ? "page" : undefined}
+          className="relative hover:opacity-60"
+        >
+          <User size={17} />
+          {user && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-white bg-emerald-500" aria-hidden />}
+        </Link>
         <button onClick={() => setOpen(true)} aria-label={`${t("bag")}, ${count}`} className="relative hover:opacity-60">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M5 8h14l-1 12H6L5 8Z" />
@@ -128,6 +141,7 @@ function HeaderView({ back = false, gender }: Props & { gender: string | null })
                     on: pathname === "/wishlist",
                   },
                   { label: t("Blog"), href: "/blog", on: pathname.startsWith("/blog") },
+                  { label: user ? t("Account") : t("signIn"), href: accountHref, on: onAccount },
                 ].map((l) => (
                   <li key={l.href}>
                     <Link

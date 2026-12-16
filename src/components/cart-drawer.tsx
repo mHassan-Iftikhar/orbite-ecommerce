@@ -4,12 +4,26 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { edgeClass, getProduct, price, productHref } from "@/lib/catalog";
+import { rules, validate } from "@/lib/validate";
+import { useAuth } from "./auth";
 import { useCart } from "./cart";
+import { FieldError, focusFirstError, formValues } from "./field";
 import { ArrowLeft } from "./icons";
 import { useLang } from "./i18n";
 import { useToast } from "./toast";
 
 const EXPRESS_FEE = 15;
+const newOrderId = () => `#OR-${Math.floor(100000 + Math.random() * 900000)}`;
+
+const SCHEMA = {
+  name: rules.name,
+  email: rules.email,
+  phone: rules.phone,
+  address: rules.address,
+  city: rules.city,
+  postal: rules.postal,
+  country: rules.country,
+};
 const COUNTRIES = ["United States", "United Kingdom", "Canada", "Germany", "France", "Spain", "Italy", "Netherlands", "Pakistan", "United Arab Emirates", "Australia"];
 
 /** Slide-out bag. "Checkout" swaps the item list for a delivery form; submitting places the order. */
@@ -20,6 +34,8 @@ export function CartDrawer() {
   const [step, setStep] = useState<"bag" | "checkout">("bag");
   const [express, setExpress] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { user, addOrder } = useAuth();
 
   const items = lines.flatMap((l) => {
     const p = getProduct(l.slug);
@@ -38,19 +54,37 @@ export function CartDrawer() {
     return () => {
       window.removeEventListener("keydown", onKey);
       setStep("bag");
+      setErrors({});
     };
   }, [open, setOpen]);
 
   const placeOrder = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const name = String(form.get("name")).trim().split(/\s+/)[0];
-    const email = String(form.get("email")).trim();
-    const id = `#OR-${Math.floor(100000 + Math.random() * 900000)}`;
+    const formEl = e.currentTarget;
+    const values = formValues(formEl);
+    const errs = validate(values, SCHEMA);
+    setErrors(errs);
+    if (Object.keys(errs).length) return focusFirstError(formEl, errs);
+
+    const name = values.name.trim().split(/\s+/)[0];
+    const email = values.email.trim();
+    const id = newOrderId();
+    const order = {
+      id,
+      date: new Date().toISOString(),
+      lines: items.map((i) => ({ slug: i.slug, size: i.size, qty: i.qty, price: i.p.price })),
+      subtotal,
+      shipping,
+      total: subtotal + shipping,
+      delivery: express ? ("express" as const) : ("standard" as const),
+      payment: values.payment === "card" ? ("card" as const) : ("cash" as const),
+      city: values.city.trim(),
+    };
     setPlacing(true);
     // Demo store: no payment provider, so simulate a short processing delay
     setTimeout(() => {
       setPlacing(false);
+      addOrder(order);
       clear();
       setExpress(false);
       close();
@@ -59,7 +93,20 @@ export function CartDrawer() {
   };
 
   const field =
-    "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm md:text-[15px] outline-none transition placeholder:text-mute focus:border-ink";
+    "w-full rounded-lg border bg-white px-3 py-2.5 text-sm md:text-[15px] outline-none transition placeholder:text-mute";
+  // Input props for one checkout field: styling, error state and screen-reader wiring
+  const props = (name: string) => ({
+    name,
+    id: `co-${name}`,
+    "aria-invalid": errors[name] ? true : undefined,
+    "aria-describedby": errors[name] ? `co-${name}-err` : undefined,
+    className: `${field} ${errors[name] ? "border-red-600" : "border-line focus:border-ink"}`,
+    onBlur: (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
+      const v = e.currentTarget.value;
+      if (v || errors[name]) setErrors((er) => ({ ...er, [name]: SCHEMA[name as keyof typeof SCHEMA](v, {}) ?? "" }));
+    },
+  });
+  const err = (name: string) => (errors[name] ? <FieldError id={`co-${name}-err`} text={t(errors[name])} /> : null);
   const legend = "mb-2 text-[11px] md:text-xs font-semibold uppercase tracking-[0.18em] text-ink/70";
 
   return (
@@ -120,7 +167,7 @@ export function CartDrawer() {
             </div>
           </>
         ) : (
-          <form onSubmit={placeOrder} className="fade-in flex min-h-0 flex-1 flex-col">
+          <form onSubmit={placeOrder} noValidate className="fade-in flex min-h-0 flex-1 flex-col">
             <div className="flex-1 space-y-6 overflow-y-auto px-6 pb-6">
               <button type="button" onClick={() => setStep("bag")} className="flex items-center gap-1.5 text-xs md:text-[13px] text-mute transition hover:text-ink">
                 <ArrowLeft size={13} /> {t("backToBag")}
@@ -129,23 +176,48 @@ export function CartDrawer() {
               <fieldset>
                 <legend className={legend}>{t("contact")}</legend>
                 <div className="space-y-2">
-                  <input name="name" required autoComplete="name" placeholder={t("fullName")} aria-label={t("fullName")} className={field} />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input name="email" type="email" required autoComplete="email" placeholder={t("email")} aria-label={t("email")} className={field} />
-                    <input name="phone" type="tel" required autoComplete="tel" placeholder={t("phone")} aria-label={t("phone")} className={field} />
+                  <div>
+                    <input {...props("name")} required defaultValue={user?.name} autoComplete="name" placeholder={t("fullName")} aria-label={t("fullName")} />
+                    {err("name")}
                   </div>
+                  <div>
+                    <input {...props("email")} type="email" required defaultValue={user?.email} inputMode="email" autoComplete="email" placeholder={t("email")} aria-label={t("email")} />
+                    {err("email")}
+                  </div>
+                  <div>
+                    <input {...props("phone")} type="tel" required inputMode="tel" autoComplete="tel" placeholder={t("phone")} aria-label={t("phone")} />
+                    {err("phone")}
+                  </div>
+                  {!user && (
+                    <p className="text-xs text-mute md:text-[13px]">
+                      <Link href="/login?next=/account" onClick={close} className="text-ink underline underline-offset-2">
+                        {t("signIn")}
+                      </Link>{" "}
+                      · {t("signInToSave")}
+                    </p>
+                  )}
                 </div>
               </fieldset>
 
               <fieldset>
                 <legend className={legend}>{t("shippingAddress")}</legend>
                 <div className="space-y-2">
-                  <input name="address" required autoComplete="street-address" placeholder={t("address")} aria-label={t("address")} className={field} />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input name="city" required autoComplete="address-level2" placeholder={t("city")} aria-label={t("city")} className={field} />
-                    <input name="postal" required autoComplete="postal-code" placeholder={t("postal")} aria-label={t("postal")} className={field} />
+                  <div>
+                    <input {...props("address")} required autoComplete="street-address" placeholder={t("address")} aria-label={t("address")} />
+                    {err("address")}
                   </div>
-                  <select name="country" required defaultValue="" aria-label={t("country")} autoComplete="country-name" className={field}>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <input {...props("city")} required autoComplete="address-level2" placeholder={t("city")} aria-label={t("city")} />
+                      {err("city")}
+                    </div>
+                    <div>
+                      <input {...props("postal")} required autoComplete="postal-code" placeholder={t("postal")} aria-label={t("postal")} />
+                      {err("postal")}
+                    </div>
+                  </div>
+                  <div>
+                  <select {...props("country")} required defaultValue="" aria-label={t("country")} autoComplete="country-name">
                     <option value="" disabled>
                       {t("country")}
                     </option>
@@ -153,6 +225,8 @@ export function CartDrawer() {
                       <option key={c}>{c}</option>
                     ))}
                   </select>
+                  {err("country")}
+                  </div>
                 </div>
               </fieldset>
 
